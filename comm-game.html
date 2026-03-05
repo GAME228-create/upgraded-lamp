@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConnectIQ — Communication Skills Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f1a;
+    --surface: #161927;
+    --card: #1e2235;
+    --accent: #f5c542;
+    --accent2: #ff6b6b;
+    --accent3: #6bffb8;
+    --text: #e8eaf0;
+    --muted: #7a7f94;
+    --easy: #6bffb8;
+    --medium: #f5c542;
+    --hard: #ff6b6b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- GRID BG ---- */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(245,197,66,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245,197,66,.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen { display: none; position: relative; z-index: 1; }
+  .screen.active { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ===== START SCREEN ===== */
+  #start-screen {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 20px;
+  }
+
+  .logo-badge {
+    display: inline-block;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    padding: 6px 16px;
+    border-radius: 2px;
+    margin-bottom: 28px;
+    text-transform: uppercase;
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(64px, 12vw, 120px);
+    line-height: .9;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 60%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 17px;
+    color: var(--muted);
+    max-width: 480px;
+    margin: 0 auto 48px;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  .hero-sub span { color: var(--accent); font-weight: 600; }
+
+  .stats-row {
+    display: flex;
+    gap: 32px;
+    justify-content: center;
+    margin-bottom: 52px;
+    flex-wrap: wrap;
+  }
+
+  .stat-chip {
+    background: var(--card);
+    border: 1px solid rgba(245,197,66,.15);
+    border-radius: 12px;
+    padding: 16px 24px;
+    text-align: center;
+  }
+  .stat-chip .val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .stat-chip .lbl {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .btn-start {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    border: none;
+    padding: 18px 56px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    box-shadow: 0 0 40px rgba(245,197,66,.3);
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-start::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,.15);
+    transform: translateX(-100%);
+    transition: transform .3s;
+  }
+  .btn-start:hover::after { transform: translateX(0); }
+  .btn-start:hover { transform: translateY(-3px); box-shadow: 0 8px 40px rgba(245,197,66,.5); }
+  .btn-start:active { transform: translateY(0); }
+
+  .difficulty-preview {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 40px;
+    flex-wrap: wrap;
+  }
+  .diff-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid;
+  }
+  .diff-tag.easy { color: var(--easy); border-color: var(--easy); background: rgba(107,255,184,.08); }
+  .diff-tag.medium { color: var(--medium); border-color: var(--medium); background: rgba(245,197,66,.08); }
+  .diff-tag.hard { color: var(--hard); border-color: var(--hard); background: rgba(255,107,107,.08); }
+
+  /* ===== GAME SCREEN ===== */
+  #game-screen { padding: 0; }
+
+  .game-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
+    background: var(--surface);
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .game-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .coin-display {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid rgba(245,197,66,.2);
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .coin-icon { font-size: 18px; }
+
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+  .progress-bar-outer {
+    width: 120px;
+    height: 6px;
+    background: var(--card);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-bar-inner {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width .5s ease;
+  }
+
+  /* ===== SCENARIO AREA ===== */
+  .scenario-area {
+    flex: 1;
+    padding: 40px 24px 60px;
+    max-width: 760px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .diff-badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1.5px solid;
+    margin-bottom: 20px;
+  }
+
+  .scenario-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .scenario-card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .scenario-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  .scenario-emoji {
+    font-size: 40px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .scenario-title {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+
+  .scenario-body {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #bcc0d0;
+    font-weight: 300;
+  }
+
+  /* ===== CHOICES ===== */
+  .choices-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .choices-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 540px) {
+    .choices-grid { grid-template-columns: 1fr; }
+  }
+
+  .choice-btn {
+    background: var(--surface);
+    border: 1.5px solid rgba(255,255,255,.1);
+    border-radius: 12px;
+    padding: 18px 20px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .2s, background .2s, transform .15s;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .choice-letter {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    background: var(--card);
+    border-radius: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 24px;
+    margin-bottom: 8px;
+    color: var(--muted);
+    transition: background .2s, color .2s;
+  }
+
+  .choice-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(245,197,66,.06);
+    transform: translateY(-2px);
+  }
+  .choice-btn:hover:not(:disabled) .choice-letter {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .choice-btn.correct {
+    border-color: var(--easy) !important;
+    background: rgba(107,255,184,.1) !important;
+    animation: correctPulse .4s ease;
+  }
+  .choice-btn.correct .choice-letter {
+    background: var(--easy) !important;
+    color: #000 !important;
+  }
+
+  .choice-btn.wrong {
+    border-color: var(--hard) !important;
+    background: rgba(255,107,107,.08) !important;
+    opacity: .7;
+  }
+
+  .choice-btn:disabled { cursor: not-allowed; }
+
+  @keyframes correctPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+
+  /* ===== FEEDBACK ===== */
+  .feedback-box {
+    margin-top: 20px;
+    padding: 18px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.7;
+    display: none;
+    animation: slideIn .3s ease;
+  }
+  .feedback-box.show { display: block; }
+  .feedback-box.positive {
+    background: rgba(107,255,184,.1);
+    border: 1px solid rgba(107,255,184,.3);
+    color: var(--easy);
+  }
+  .feedback-box.negative {
+    background: rgba(255,107,107,.08);
+    border: 1px solid rgba(255,107,107,.2);
+    color: #ff9999;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .btn-next {
+    margin-top: 24px;
+    background: transparent;
+    color: var(--accent);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    border: 2px solid var(--accent);
+    padding: 14px 40px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: none;
+    transition: background .2s, color .2s;
+    width: 100%;
+  }
+  .btn-next.show { display: block; }
+  .btn-next:hover { background: var(--accent); color: #000; }
+
+  /* ===== COIN POPUP ===== */
+  .coin-popup {
+    position: fixed;
+    top: 80px;
+    right: 30px;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    padding: 12px 24px;
+    border-radius: 8px;
+    z-index: 100;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(0);
+    transition: none;
+  }
+  .coin-popup.animate {
+    animation: coinPop .8s ease forwards;
+  }
+  @keyframes coinPop {
+    0% { opacity: 0; transform: translateY(10px); }
+    20% { opacity: 1; transform: translateY(-8px); }
+    80% { opacity: 1; transform: translateY(-20px); }
+    100% { opacity: 0; transform: translateY(-30px); }
+  }
+
+  /* ===== SHOP SCREEN ===== */
+  #shop-screen { padding: 0; }
+
+  .shop-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 28px;
+    background: var(--surface);
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+
+  .shop-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+
+  .shop-body { padding: 40px 24px; max-width: 900px; margin: 0 auto; }
+
+  .shop-section-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .skins-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .skin-card {
+    background: var(--card);
+    border: 1.5px solid rgba(255,255,255,.08);
+    border-radius: 14px;
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, transform .15s;
+    position: relative;
+  }
+  .skin-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+  .skin-card.owned { border-color: var(--easy); }
+  .skin-card.equipped { border-color: var(--accent); background: rgba(245,197,66,.08); }
+
+  .skin-emoji { font-size: 44px; margin-bottom: 10px; display: block; }
+  .skin-name { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .skin-price {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .skin-owned-tag {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: var(--easy);
+    color: #000;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 10px;
+    letter-spacing: 1px;
+  }
+
+  .btn-back {
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 2px;
+    border: 1.5px solid rgba(255,255,255,.12);
+    padding: 10px 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: color .2s, border-color .2s;
+  }
+  .btn-back:hover { color: var(--text); border-color: rgba(255,255,255,.3); }
+
+  .btn-shop-open {
+    background: transparent;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1.5px solid var(--accent);
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+    letter-spacing: 1px;
+  }
+  .btn-shop-open:hover { background: var(--accent); color: #000; }
+
+  /* ===== END SCREEN ===== */
+  #end-screen {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 20px;
+  }
+
+  .end-trophy { font-size: 80px; margin-bottom: 24px; animation: bounce 1s ease infinite alternate; }
+  @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+
+  .end-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 8vw, 80px);
+    background: linear-gradient(135deg, #fff, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+
+  .end-score-row {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    margin: 32px 0;
+    flex-wrap: wrap;
+  }
+
+  .score-chip {
+    background: var(--card);
+    border: 1px solid rgba(245,197,66,.2);
+    border-radius: 12px;
+    padding: 20px 32px;
+  }
+  .score-chip .val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .score-chip .lbl {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ===== INFO SECTION ===== */
+  .info-section {
+    background: var(--card);
+    border: 1px solid rgba(107,255,184,.15);
+    border-radius: 20px;
+    padding: 36px 32px;
+    max-width: 680px;
+    margin: 0 auto 40px;
+    text-align: left;
+  }
+
+  .info-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .info-icon { font-size: 28px; }
+  .info-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--easy);
+  }
+
+  .info-points {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .info-points li {
+    display: flex;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #bcc0d0;
+  }
+  .info-points li .dot {
+    width: 8px;
+    height: 8px;
+    background: var(--easy);
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 7px;
+  }
+
+  .end-btns { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+  .btn-replay {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    border: none;
+    padding: 16px 44px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    box-shadow: 0 0 30px rgba(245,197,66,.25);
+  }
+  .btn-replay:hover { transform: translateY(-2px); box-shadow: 0 6px 30px rgba(245,197,66,.4); }
+
+  .btn-shop-end {
+    background: transparent;
+    color: var(--text);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    border: 2px solid rgba(255,255,255,.2);
+    padding: 16px 44px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: border-color .2s;
+  }
+  .btn-shop-end:hover { border-color: rgba(255,255,255,.5); }
+
+  /* Teamwork bar */
+  .teamwork-bar {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.06);
+    border-radius: 10px;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+  .teamwork-fill-outer {
+    flex: 1;
+    height: 8px;
+    background: var(--surface);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .teamwork-fill-inner {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    border-radius: 4px;
+    transition: width .6s ease;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.1);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 14px 24px;
+    border-radius: 10px;
+    z-index: 200;
+    opacity: 0;
+    transition: opacity .3s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ===== COIN POPUP ===== -->
+<div class="coin-popup" id="coinPopup">+5 COINS 🪙</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"></div>
+
+<!-- ========== START SCREEN ========== -->
+<div class="screen active" id="start-screen">
+  <div class="logo-badge">Communication Quest</div>
+  <div class="hero-title">CONNECT<br>IQ</div>
+  <p class="hero-sub">Master the art of <span>real human connection</span>. Navigate social scenarios, build relationships, and earn your way to the top.</p>
+
+  <div class="stats-row">
+    <div class="stat-chip">
+      <div class="val">15</div>
+      <div class="lbl">Scenarios</div>
+    </div>
+    <div class="stat-chip">
+      <div class="val">3</div>
+      <div class="lbl">Difficulty Levels</div>
+    </div>
+    <div class="stat-chip">
+      <div class="val">8</div>
+      <div class="lbl">Skins to Unlock</div>
+    </div>
+  </div>
+
+  <button class="btn-start" onclick="startGame()">▶ START GAME</button>
+
+  <div class="difficulty-preview">
+    <span class="diff-tag easy">● EASY</span>
+    <span class="diff-tag medium">● MEDIUM</span>
+    <span class="diff-tag hard">● HARD</span>
+  </div>
+</div>
+
+<!-- ========== GAME SCREEN ========== -->
+<div class="screen" id="game-screen">
+  <div class="game-header">
+    <div class="game-title">ConnectIQ</div>
+    <div class="header-right">
+      <div class="progress-wrap">
+        <span id="progressLabel">1/15</span>
+        <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar" style="width:6.6%"></div></div>
+      </div>
+      <button class="btn-shop-open" onclick="openShop()">🛒 SHOP</button>
+      <div class="coin-display"><span class="coin-icon">🪙</span><span id="coinCount">0</span></div>
+    </div>
+  </div>
+
+  <div class="scenario-area">
+    <div id="diffBadge" class="diff-badge easy" style="color:var(--easy);border-color:var(--easy);background:rgba(107,255,184,.08)">● EASY</div>
+    <div class="scenario-number" id="scenarioNumber">SCENARIO 01 / 15</div>
+
+    <div class="scenario-card">
+      <span class="scenario-emoji" id="scenarioEmoji">💬</span>
+      <div class="scenario-title" id="scenarioTitle"></div>
+      <div class="scenario-body" id="scenarioBody"></div>
+    </div>
+
+    <!-- Teamwork bar -->
+    <div class="teamwork-bar" style="margin-bottom:20px;">
+      <span>🤝 Social Bond</span>
+      <div class="teamwork-fill-outer"><div class="teamwork-fill-inner" id="teamworkBar" style="width:0%"></div></div>
+      <span id="teamworkPct">0%</span>
+    </div>
+
+    <div class="choices-label">Choose your response:</div>
+    <div class="choices-grid" id="choicesGrid"></div>
+
+    <div class="feedback-box" id="feedbackBox"></div>
+    <button class="btn-next" id="btnNext" onclick="nextScenario()">NEXT SCENARIO →</button>
+  </div>
+</div>
+
+<!-- ========== SHOP SCREEN ========== -->
+<div class="screen" id="shop-screen">
+  <div class="shop-header">
+    <div class="shop-title">🛒 Skin Shop</div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div class="coin-display"><span class="coin-icon">🪙</span><span id="shopCoinCount">0</span></div>
+      <button class="btn-back" id="shopBackBtn" onclick="closeShop()">← BACK</button>
+    </div>
+  </div>
+  <div class="shop-body">
+    <div class="shop-section-title">Avatar Skins — Click to purchase or equip</div>
+    <div class="skins-grid" id="skinsGrid"></div>
+  </div>
+</div>
+
+<!-- ========== END SCREEN ========== -->
+<div class="screen" id="end-screen">
+  <div class="end-trophy">🏆</div>
+  <div class="end-title">WELL PLAYED!</div>
+  <p style="color:var(--muted);font-size:16px;margin-bottom:8px;">You've completed all communication scenarios.</p>
+
+  <div class="end-score-row">
+    <div class="score-chip"><div class="val" id="finalCorrect">0</div><div class="lbl">Correct</div></div>
+    <div class="score-chip"><div class="val" id="finalCoins">0</div><div class="lbl">Coins Earned</div></div>
+    <div class="score-chip"><div class="val" id="finalPct">0%</div><div class="lbl">Accuracy</div></div>
+  </div>
+
+  <!-- INFO SECTION -->
+  <div class="info-section">
+    <div class="info-header">
+      <span class="info-icon">💡</span>
+      <div class="info-title">Why Real Communication Matters</div>
+    </div>
+    <ul class="info-points">
+      <li><span class="dot"></span><span><strong>Stronger social bonds:</strong> Face-to-face interaction triggers oxytocin release, deepening trust and friendship in ways screens can't replicate.</span></li>
+      <li><span class="dot"></span><span><strong>Better understanding:</strong> Reading body language and tone gives us 70% more context than text alone — reducing misunderstandings dramatically.</span></li>
+      <li><span class="dot"></span><span><strong>Confidence building:</strong> Every real conversation you have trains your brain's social circuitry, making the next one easier and more rewarding.</span></li>
+      <li><span class="dot"></span><span><strong>Teamwork thrives:</strong> Teams that communicate in person solve problems 34% faster and report higher satisfaction with their collaboration.</span></li>
+      <li><span class="dot"></span><span><strong>Mental wellbeing:</strong> Meaningful conversations reduce anxiety and loneliness — the most effective "social vitamin" available to us.</span></li>
+    </ul>
+  </div>
+
+  <div class="end-btns">
+    <button class="btn-replay" onclick="restartGame()">↩ PLAY AGAIN</button>
+    <button class="btn-shop-end" onclick="openShopFromEnd()">🛒 VISIT SHOP</button>
+  </div>
+</div>
+
+<script>
+// ===== SCENARIOS DATA =====
+const SCENARIOS = [
+  // EASY
+  {
+    diff: 'easy', emoji: '👋',
+    title: 'The New Classmate',
+    body: 'A new student joins your class and sits alone at lunch, looking nervous. You notice they haven\'t spoken to anyone all day. What do you do?',
+    choices: [
+      { text: 'Walk over, introduce yourself, and invite them to sit with your group.', correct: true },
+      { text: 'Wait for someone else to talk to them first.', correct: false },
+      { text: 'Send them a follow request on social media instead.', correct: false },
+      { text: 'Ignore them — they\'ll make friends eventually.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ Great move! A warm in-person introduction immediately eases their anxiety and begins a real friendship. Small acts of inclusion have big impacts.',
+      wrong: '❌ Avoiding the situation leaves them feeling invisible. Direct human contact is what builds real social bonds — not passive waiting.'
+    }
+  },
+  {
+    diff: 'easy', emoji: '😕',
+    title: 'Friend Seems Upset',
+    body: 'Your friend has been quiet all day and keeps looking at the floor. You can tell something is wrong. How do you respond?',
+    choices: [
+      { text: 'Send them a "you ok?" text message.', correct: false },
+      { text: 'Ask them directly in person: "Hey, I noticed you seem down — want to talk?"', correct: true },
+      { text: 'Tell other friends and see if anyone knows what\'s going on.', correct: false },
+      { text: 'Give them space and do nothing.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ A direct, caring question in person shows genuine concern. Your physical presence signals safety and makes it much easier for them to open up.',
+      wrong: '❌ Texts lack warmth, and gossiping can damage trust. Being physically present with a caring question is always the more powerful choice.'
+    }
+  },
+  {
+    diff: 'easy', emoji: '🎂',
+    title: 'Forgotten Birthday',
+    body: 'You completely forgot your close friend\'s birthday yesterday. You just realized. What\'s the best way to handle it?',
+    choices: [
+      { text: 'Post a belated birthday wish on their social media wall.', correct: false },
+      { text: 'Pretend you knew and send a late meme.', correct: false },
+      { text: 'Find them in person, sincerely apologize, and suggest celebrating together soon.', correct: true },
+      { text: 'Buy them something expensive to compensate.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ A heartfelt face-to-face apology shows maturity and genuine care. It repairs the relationship far more effectively than any gift or online post.',
+      wrong: '❌ Impersonal responses feel hollow. An honest in-person apology demonstrates that the relationship means more to you than your own discomfort.'
+    }
+  },
+  {
+    diff: 'easy', emoji: '🤗',
+    title: 'Group Project Kickoff',
+    body: 'Your teacher assigns a group project. Your teammates start texting ideas in a group chat. What\'s the most effective first step?',
+    choices: [
+      { text: 'Reply with your ideas only in the chat.', correct: false },
+      { text: 'Suggest meeting in person or on a call to discuss and assign roles together.', correct: true },
+      { text: 'Wait to see what everyone else says before contributing.', correct: false },
+      { text: 'Start working on your part alone without coordinating.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ Organizing a real conversation up front aligns the team, prevents duplicate work, and builds a shared sense of purpose. Great leadership!',
+      wrong: '❌ Text-only coordination often leads to misunderstandings and wasted effort. A quick in-person or live meeting is far more efficient for complex tasks.'
+    }
+  },
+  {
+    diff: 'easy', emoji: '😬',
+    title: 'Awkward Silence',
+    body: 'You\'re sitting with someone you don\'t know well and there\'s an awkward silence. What\'s the best approach?',
+    choices: [
+      { text: 'Pull out your phone to avoid the awkwardness.', correct: false },
+      { text: 'Ask them an open-ended question about something nearby or a shared experience.', correct: true },
+      { text: 'Stare ahead and hope it passes.', correct: false },
+      { text: 'Make a joke to fill the silence.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ An open-ended question shows interest and gives them something easy to respond to. Leaning into the moment builds connection rather than avoidance.',
+      wrong: '❌ Retreating to your phone signals disinterest and shuts down opportunity. Real connections grow from these small, brave moments.'
+    }
+  },
+  // MEDIUM
+  {
+    diff: 'medium', emoji: '😤',
+    title: 'Misunderstood Text',
+    body: 'You sent a message that was meant to be sarcastic and funny, but your friend took it seriously and is now upset. They confront you about it in the hallway.',
+    choices: [
+      { text: 'Say "It was just a joke!" and walk away.', correct: false },
+      { text: 'Text them a long apology explaining your intent.', correct: false },
+      { text: 'Calmly explain in person what you meant, apologize for the confusion, and ask how they feel.', correct: true },
+      { text: 'Blame them for overreacting.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ Addressing it calmly in person, explaining your intent AND asking how they feel shows empathy. This is exactly how miscommunication gets resolved without damage.',
+      wrong: '❌ Dismissing their feelings or handling it over text misses the emotional depth needed. In-person conversations allow tone, expression, and real empathy.'
+    }
+  },
+  {
+    diff: 'medium', emoji: '🗣️',
+    title: 'Peer Pressure Situation',
+    body: 'Your friend group is pressuring you to skip class. You don\'t want to but feel the social tension. How do you handle it?',
+    choices: [
+      { text: 'Go along with it to avoid conflict.', correct: false },
+      { text: 'Silently leave without explaining.', correct: false },
+      { text: 'Firmly but kindly state your decision: "I\'m going to class — you guys do what you want." No lecture, no argument.', correct: true },
+      { text: 'Ghost the group chat afterward.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ A clear, calm statement of your choice without aggression or judgment shows confident communication. Real friends respect boundaries stated honestly.',
+      wrong: '❌ Going along erodes self-respect; ghosting damages relationships. Honest, direct communication — even when uncomfortable — strengthens your standing.'
+    }
+  },
+  {
+    diff: 'medium', emoji: '🏆',
+    title: 'Taking Credit',
+    body: 'During a group presentation, your teammate takes all the credit for work you mostly did. The teacher praises them. You\'re feeling frustrated.',
+    choices: [
+      { text: 'Post about it on social media.', correct: false },
+      { text: 'Say nothing and let resentment build.', correct: false },
+      { text: 'Talk to your teammate privately afterward, describe how you felt, and agree on fair recognition next time.', correct: true },
+      { text: 'Interrupt the presentation to correct them publicly.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ A private, direct conversation focused on feelings rather than blame is mature and constructive. It solves the problem while preserving the relationship.',
+      wrong: '❌ Public confrontation embarrasses everyone; silence breeds resentment. The "I felt..." approach in private turns conflict into collaboration.'
+    }
+  },
+  {
+    diff: 'medium', emoji: '📵',
+    title: 'Phone at the Dinner Table',
+    body: 'Your family is having dinner together. Everyone is on their phone, including you. Conversation has basically died. What could you do to change this?',
+    choices: [
+      { text: 'Keep scrolling — this is normal now.', correct: false },
+      { text: 'Put your phone away and ask everyone a genuine question to spark conversation.', correct: true },
+      { text: 'Send a funny video to the family group chat.', correct: false },
+      { text: 'Suggest everyone rate their day on a scale of 1-10 and share why.', correct: true },
+    ],
+    feedback: {
+      correct: '✅ Initiating real conversation — whether by asking a question or suggesting an activity — breaks the digital default and invites everyone back to the present moment.',
+      wrong: '❌ Continuing on your phone signals that the habit is acceptable. One brave person putting theirs down can change the dynamic for the whole table.'
+    }
+  },
+  {
+    diff: 'medium', emoji: '😭',
+    title: 'Friend in Crisis',
+    body: 'A close friend tells you over text: "I\'ve been feeling really alone lately. Like nobody actually cares." What do you do?',
+    choices: [
+      { text: 'Reply with several heart emojis and "I\'m always here 💕"', correct: false },
+      { text: 'Call them immediately or go see them in person.', correct: true },
+      { text: 'Forward the message to other friends to help.', correct: false },
+      { text: 'Reply: "You\'re not alone! Look on the bright side!"', correct: false },
+    ],
+    feedback: {
+      correct: '✅ When someone is vulnerable, your physical or vocal presence is infinitely more powerful than any typed reply. Showing up says "you matter" better than any words.',
+      wrong: '❌ Dismissing their pain or sharing it without consent breaks trust. Emojis, however well-intentioned, cannot substitute for genuine human presence.'
+    }
+  },
+  // HARD
+  {
+    diff: 'hard', emoji: '⚔️',
+    title: 'Conflict Escalation',
+    body: 'Two of your close friends are in a heated argument and have stopped talking to each other. Both are asking you to "take sides." How do you navigate this?',
+    choices: [
+      { text: 'Take the side of whichever friend you\'re closer to.', correct: false },
+      { text: 'Avoid both of them until it blows over.', correct: false },
+      { text: 'Refuse to take sides; instead, offer to facilitate a conversation between them where both feel heard.', correct: true },
+      { text: 'Tell each one what the other is saying about them.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ Acting as a neutral mediator preserves both friendships and shows advanced emotional intelligence. Real resolution requires both parties to communicate directly — not through you.',
+      wrong: '❌ Taking sides or gossiping escalates conflict and damages trust in you. Avoidance just delays the problem. The hardest, most courageous path is to help them reconnect.'
+    }
+  },
+  {
+    diff: 'hard', emoji: '📣',
+    title: 'Public Speaking Fear',
+    body: 'You have a speech in front of the class tomorrow and you\'re terrified. Your anxiety is affecting how you\'re treating people around you today. What\'s the most effective approach?',
+    choices: [
+      { text: 'Cancel and say you\'re sick.', correct: false },
+      { text: 'Snap at people who ask how you\'re doing.', correct: false },
+      { text: 'Tell a trusted friend about your anxiety honestly, practice your speech with them, and channel the nerves into energy.', correct: true },
+      { text: 'Spend the evening alone trying to memorize every word perfectly.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ Vulnerability with trusted people reduces anxiety and improves performance. Practicing out loud with a real audience is the single most effective preparation for public speaking.',
+      wrong: '❌ Isolation amplifies fear. Communicating your anxiety to someone you trust reduces the mental load and builds support — which is what communication is fundamentally for.'
+    }
+  },
+  {
+    diff: 'hard', emoji: '🌐',
+    title: 'Online vs Real Life',
+    body: 'You\'re much more confident and funny online than you are in person. A classmate who follows you online says "You\'re so different in real life." You feel exposed. What do you reflect on?',
+    choices: [
+      { text: 'Decide that your online self is your "real" self and commit to it.', correct: false },
+      { text: 'Accept the gap and challenge yourself to bring some of that online confidence into real interactions, one small step at a time.', correct: true },
+      { text: 'Become defensive and tell them they don\'t know you.', correct: false },
+      { text: 'Delete your social media to avoid the comparison.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ Self-awareness about the gap between online and offline confidence is the first step to closing it. Real connection requires showing up — imperfectly — in person. Growth lives in that discomfort.',
+      wrong: '❌ Doubling down on the digital self or becoming defensive prevents growth. Real human connection requires authentic in-person presence — and that\'s a skill you can build.'
+    }
+  },
+  {
+    diff: 'hard', emoji: '💔',
+    title: 'Damaged Trust',
+    body: 'You broke a confidence — you shared a secret your best friend told you in private. They found out. The friendship feels broken. What do you do?',
+    choices: [
+      { text: 'Explain why you did it and justify your actions.', correct: false },
+      { text: 'Give them space forever and assume the friendship is over.', correct: false },
+      { text: 'Ask to speak with them privately, take full responsibility without excuses, and let them decide the path forward.', correct: true },
+      { text: 'Tell mutual friends your side of the story first.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ Full accountability without justification is the most powerful repair tool available. By giving them agency over the outcome, you demonstrate genuine respect — and create the possibility of healing.',
+      wrong: '❌ Justifying yourself or involving others multiplies the damage. Trust is rebuilt through radical honesty and patience — not defense strategies.'
+    }
+  },
+  {
+    diff: 'hard', emoji: '🧩',
+    title: 'Team Breakdown',
+    body: 'Your project team is falling apart — missed deadlines, blame, and silence. The project is due in two days. You\'re not the assigned leader. What do you do?',
+    choices: [
+      { text: 'Do your part and let the project fail if others don\'t contribute.', correct: false },
+      { text: 'Complain to the teacher about your teammates.', correct: false },
+      { text: 'Call an emergency team meeting, acknowledge what\'s gone wrong without blame, and collaboratively assign clear responsibilities.', correct: true },
+      { text: 'Do the entire project yourself so it gets done.', correct: false },
+    ],
+    feedback: {
+      correct: '✅ Stepping up to facilitate communication — without blame — is genuine leadership. Creating psychological safety for the team to re-engage turns crisis into collaboration.',
+      wrong: '❌ Doing it alone or blaming others misses the core issue: communication has broken down. A clear, structured conversation is the fastest way to get everyone rowing in the same direction.'
+    }
+  },
+];
+
+// ===== SKINS =====
+const SKINS = [
+  { id: 'default', emoji: '😊', name: 'Classic', price: 0 },
+  { id: 'cool', emoji: '😎', name: 'Cool Guy', price: 10 },
+  { id: 'star', emoji: '🌟', name: 'Star Player', price: 15 },
+  { id: 'ninja', emoji: '🥷', name: 'Ninja', price: 20 },
+  { id: 'robot', emoji: '🤖', name: 'RoboComm', price: 25 },
+  { id: 'wizard', emoji: '🧙', name: 'Word Wizard', price: 30 },
+  { id: 'crown', emoji: '👑', name: 'Social King', price: 40 },
+  { id: 'galaxy', emoji: '🌌', name: 'Galaxy Brain', price: 50 },
+];
+
+// ===== STATE =====
+let state = {
+  coins: 0,
+  current: 0,
+  correct: 0,
+  answered: false,
+  teamwork: 0,
+  shopFrom: 'game',
+  ownedSkins: ['default'],
+  equippedSkin: 'default',
+};
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - .5);
+}
+
+const shuffled = shuffle(SCENARIOS);
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function startGame() {
+  state.current = 0;
+  state.correct = 0;
+  state.teamwork = 0;
+  state.answered = false;
+  loadScenario();
+  showScreen('game-screen');
+}
+
+function loadScenario() {
+  const s = shuffled[state.current];
+  state.answered = false;
+
+  // diff badge
+  const badge = document.getElementById('diffBadge');
+  const colors = { easy: 'var(--easy)', medium: 'var(--medium)', hard: 'var(--hard)' };
+  const bgs = { easy: 'rgba(107,255,184,.08)', medium: 'rgba(245,197,66,.08)', hard: 'rgba(255,107,107,.08)' };
+  badge.textContent = `● ${s.diff.toUpperCase()}`;
+  badge.style.color = colors[s.diff];
+  badge.style.borderColor = colors[s.diff];
+  badge.style.background = bgs[s.diff];
+
+  document.getElementById('scenarioNumber').textContent = `SCENARIO ${String(state.current+1).padStart(2,'0')} / ${shuffled.length}`;
+  document.getElementById('scenarioEmoji').textContent = s.emoji;
+  document.getElementById('scenarioTitle').textContent = s.title;
+  document.getElementById('scenarioBody').textContent = s.body;
+
+  // Progress
+  const pct = ((state.current) / shuffled.length * 100).toFixed(1);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${state.current+1}/${shuffled.length}`;
+
+  // Choices
+  const grid = document.getElementById('choicesGrid');
+  grid.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  s.choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `<div class="choice-letter">${letters[i]}</div><div>${c.text}</div>`;
+    btn.onclick = () => handleChoice(c, btn);
+    grid.appendChild(btn);
+  });
+
+  // Reset feedback
+  const fb = document.getElementById('feedbackBox');
+  fb.className = 'feedback-box';
+  fb.textContent = '';
+  document.getElementById('btnNext').className = 'btn-next';
+}
+
+function handleChoice(choice, btn) {
+  if (state.answered) return;
+  state.answered = true;
+
+  const s = shuffled[state.current];
+  const allBtns = document.querySelectorAll('.choice-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedbackBox');
+
+  if (choice.correct) {
+    btn.classList.add('correct');
+    fb.className = 'feedback-box positive show';
+    fb.textContent = s.feedback.correct;
+    state.coins += 5;
+    state.correct++;
+    state.teamwork = Math.min(100, state.teamwork + 7);
+    updateCoins();
+    showCoinPopup();
+  } else {
+    btn.classList.add('wrong');
+    // Show correct
+    allBtns.forEach(b => {
+      const txt = b.querySelector('div:last-child').textContent;
+      const match = s.choices.find(c => c.text === txt && c.correct);
+      if (match) b.classList.add('correct');
+    });
+    fb.className = 'feedback-box negative show';
+    fb.textContent = s.feedback.wrong;
+    state.teamwork = Math.max(0, state.teamwork - 3);
+  }
+
+  updateTeamwork();
+  document.getElementById('btnNext').className = 'btn-next show';
+}
+
+function updateCoins() {
+  document.getElementById('coinCount').textContent = state.coins;
+  document.getElementById('shopCoinCount').textContent = state.coins;
+}
+
+function updateTeamwork() {
+  document.getElementById('teamworkBar').style.width = state.teamwork + '%';
+  document.getElementById('teamworkPct').textContent = state.teamwork + '%';
+}
+
+function showCoinPopup() {
+  const el = document.getElementById('coinPopup');
+  el.className = 'coin-popup';
+  void el.offsetWidth;
+  el.className = 'coin-popup animate';
+}
+
+function nextScenario() {
+  state.current++;
+  if (state.current >= shuffled.length) {
+    showEnd();
+  } else {
+    loadScenario();
+  }
+  const pct = (state.current / shuffled.length * 100).toFixed(1);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${Math.min(state.current+1,shuffled.length)}/${shuffled.length}`;
+}
+
+function showEnd() {
+  document.getElementById('finalCorrect').textContent = state.correct;
+  document.getElementById('finalCoins').textContent = state.coins;
+  document.getElementById('finalPct').textContent = Math.round(state.correct / shuffled.length * 100) + '%';
+  showScreen('end-screen');
+}
+
+function restartGame() {
+  startGame();
+}
+
+// ===== SHOP =====
+function openShop() {
+  state.shopFrom = 'game';
+  renderShop();
+  showScreen('shop-screen');
+}
+
+function openShopFromEnd() {
+  state.shopFrom = 'end';
+  renderShop();
+  showScreen('shop-screen');
+}
+
+function closeShop() {
+  if (state.shopFrom === 'end') showScreen('end-screen');
+  else showScreen('game-screen');
+}
+
+function renderShop() {
+  document.getElementById('shopCoinCount').textContent = state.coins;
+  const grid = document.getElementById('skinsGrid');
+  grid.innerHTML = '';
+  SKINS.forEach(skin => {
+    const owned = state.ownedSkins.includes(skin.id);
+    const equipped = state.equippedSkin === skin.id;
+    const card = document.createElement('div');
+    card.className = 'skin-card' + (owned ? ' owned' : '') + (equipped ? ' equipped' : '');
+    card.innerHTML = `
+      ${owned ? '<span class="skin-owned-tag">' + (equipped ? 'ON' : 'OWNED') + '</span>' : ''}
+      <span class="skin-emoji">${skin.emoji}</span>
+      <div class="skin-name">${skin.name}</div>
+      <div class="skin-price">${owned ? (equipped ? '✓ Equipped' : 'Equip') : '🪙 ' + skin.price}</div>
+    `;
+    card.onclick = () => handleSkinClick(skin);
+    grid.appendChild(card);
+  });
+}
+
+function handleSkinClick(skin) {
+  if (state.ownedSkins.includes(skin.id)) {
+    state.equippedSkin = skin.id;
+    showToast(`${skin.emoji} ${skin.name} equipped!`);
+  } else if (state.coins >= skin.price) {
+    state.coins -= skin.price;
+    state.ownedSkins.push(skin.id);
+    state.equippedSkin = skin.id;
+    updateCoins();
+    showToast(`${skin.emoji} ${skin.name} purchased & equipped!`);
+  } else {
+    showToast('❌ Not enough coins!');
+  }
+  renderShop();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
